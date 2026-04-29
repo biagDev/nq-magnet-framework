@@ -10,6 +10,7 @@ A running record of every version of the strategy that was built and what it tau
 | 4 | Full framework | Added Setup B (disabled by default), kill rules, NR7 + gap + 200MA filters | **+$40,875 / PF 3.22 / DD 1.36% / 37 trades** | **Best version.** Kill rules cut losing-day clusters; NR7/gap filters prune low-quality days. |
 | 5 | Param tuning | Tweaked t2_extension, partial percentages, drift, stop buffer | Identical to Iter 4 on this sample | On 17 days the partial/extension changes don't move the needle. Validated Iter 4 defaults. |
 | 5b | Confluence-only test | Disabled Setup A-Standard, kept only A-Confluence | +$11,830 / 100% WR / 1 trade | **Validates the headline 97% stat at 1m granularity** — when it fires, it's lights out. |
+| **6** | **v3 TPT 150K Edition** | Mode toggle (Eval/PRO), TPT drawdown floor sim, contract scaling tables, dollar-denominated kill rules, PRO 70/30 partials, no T3 trail, 5pm hard close. Setup B disabled. Initial capital $150K. | **+$5,065 / PF 5.87 / DD 0.60% (20% of $4,500 budget) / 14 trades / 0 breaches** | **Best safety profile.** Lower absolute return because contract scaling stays at 1 NQ on 17-day sample, but PF jumps from 3.22 → 5.87 because losers are smaller. |
 
 ## Lessons learned
 
@@ -22,15 +23,18 @@ A running record of every version of the strategy that was built and what it tau
 
 ## What was *not* implemented and why
 
-- **Setup C (rotation play)** — lower priority per the framework, not implemented. Would add an extra entry on balance days where both extremes get tagged before 11:00. Estimated impact: +1-2 trades per month.
+- **Setup C (rotation play)** — lower priority per the framework, not implemented in v2 or v3. Would add an extra entry on balance days where both extremes get tagged before 11:00. Estimated impact: +1-2 trades per month.
 - **Macro event calendar gate** — manual list of dates per the framework. Could be encoded as an `input.string` of comma-separated dates. Skipped here for simplicity.
-- **Tick-data Setup B replay** — flagged in framework v2 as the highest-leverage analytical add. Requires Databento or Polygon data, outside the scope of a pure Pine strategy.
+- **Tick-data Setup B replay** — flagged in framework v2/v3 as the highest-leverage analytical add. Requires Databento or Polygon data, outside the scope of a pure Pine strategy.
 - **Day-of-week filter** — framework explicitly de-prioritizes this (CI too wide on 232-day sample). Not added.
+- **PRO+ phase logic** — v3 framework discusses PRO+ as the EOD-trailing endgame after $5K-above-buffer. Not implemented because PRO+ behavior is essentially the v2 framework with TPT sizing — operating from the v2 strategy with a `margin_long=5.0` adjustment is the right approach once promoted.
 
 ## What I'd do next
 
-1. **Get more 1m history** — pull from Databento for a 6-month window. Verify the 17-day metrics generalize.
+1. **Get more 1m history** — pull from Databento for a 6-month window. Verify the 17-day metrics generalize. Especially important for v3 because the contract scaling rules don't kick in much on 17 days.
 2. **Out-of-sample test** — once a 6+ month window is available, hold out the last 60 days and verify IS/OOS expectancy ratio > 0.7.
 3. **Confluence-only deep dive** — on a larger sample, run Setup A-Confluence in isolation to verify the 97% stat survives slippage and realistic execution.
 4. **Add macro event calendar** — even a manually-maintained input list of FOMC/CPI/NFP dates in the next year would be useful.
 5. **Implement Setup B properly with tick data** — the breakout-then-pullback logic can't be reliably backtested from 1m OHLC alone.
+6. **Verify v3 contract scaling on a longer sample** — on this 17-day window, equity barely crossed $154,500 so the 2-NQ and 3-NQ tiers were rarely active. With 60+ days, the scaling table actually exercises and the partial-exit differences (50/50 eval vs 70/30 PRO) become measurable.
+7. **Run a PRO-mode breach simulation** — replay v3 on a known-bad week (e.g., flash-crash days) to verify the floor tracking and breach detection halt the strategy as intended.
